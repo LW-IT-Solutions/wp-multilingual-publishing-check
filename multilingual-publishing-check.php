@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Multilingual Publishing Check
  * Description: Find missing and unpublished translations and links to the wrong language on Polylang sites, and relink lost translations after confirmation.
- * Version: 0.1.1
+ * Version: 0.2.0
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Author: LW IT Solutions
@@ -36,8 +36,8 @@ function mlpc_admin_assets( $hook ) {
 	if ( 'tools_page_multilingual-publishing-check' !== $hook || ! MLPC_Checker::available() ) {
 		return;
 	}
-	wp_enqueue_style( 'mlpc-admin', plugins_url( 'assets/admin.css', __FILE__ ), array(), '0.1.1' );
-	wp_enqueue_script( 'mlpc-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.1.1', true );
+	wp_enqueue_style( 'mlpc-admin', plugins_url( 'assets/admin.css', __FILE__ ), array( 'dashicons' ), '0.2.0' );
+	wp_enqueue_script( 'mlpc-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.2.0', true );
 	wp_localize_script(
 		'mlpc-admin',
 		'MLPC',
@@ -60,6 +60,22 @@ function mlpc_admin_assets( $hook ) {
 				'confirm' => __( 'Link these two items as translations of each other? Polylang will show them in the language switcher and use them for hreflang. This can be undone in the Polylang box of the editor.', 'multilingual-publishing-check' ),
 				'cancel'  => __( 'Cancel', 'multilingual-publishing-check' ),
 				'none'    => __( 'No likely candidate within seven days of the publication date.', 'multilingual-publishing-check' ),
+				'open'    => __( 'Open the translation', 'multilingual-publishing-check' ),
+				'groupOf' => __( 'Translation group', 'multilingual-publishing-check' ),
+				'noLang'  => __( 'no language', 'multilingual-publishing-check' ),
+				'allOk'   => __( 'Nothing to review in this batch.', 'multilingual-publishing-check' ),
+				'total'   => __( 'Findings so far', 'multilingual-publishing-check' ),
+				'labels'  => array(
+					'content' => __( 'Content', 'multilingual-publishing-check' ),
+					'lang'    => __( 'Language', 'multilingual-publishing-check' ),
+					'finding' => __( 'Finding', 'multilingual-publishing-check' ),
+				),
+				'codes'   => mlpc_codes(),
+				'match'   => array(
+					'strong'   => __( 'strong match', 'multilingual-publishing-check' ),
+					'likely'   => __( 'likely match', 'multilingual-publishing-check' ),
+					'possible' => __( 'possible match', 'multilingual-publishing-check' ),
+				),
 			),
 		)
 	);
@@ -75,12 +91,26 @@ function mlpc_admin_page() {
 			. esc_html__( 'This check needs Polylang (free or Pro) with at least one language. Activate Polylang, then reload this page.', 'multilingual-publishing-check' ) . '</p></div></div>';
 		return;
 	}
+	$codes = mlpc_codes();
 	?>
 	<div class="wrap mlpc-wrap">
-		<h1><?php esc_html_e( 'Multilingual Publishing Check', 'multilingual-publishing-check' ); ?></h1>
-		<p><?php esc_html_e( 'Finds published content without a linked translation, translations that are still drafts, scheduled or private, content without a language, and links that point to another language although a translation in the right language is published.', 'multilingual-publishing-check' ); ?></p>
-		<p><?php esc_html_e( 'The scan only reads. It changes nothing unless you click “Link as translation” for a suggested item and confirm. Suggestions come from the same content type in the missing language, dated within seven days, and rank higher with the same featured image or the same number in the title.', 'multilingual-publishing-check' ); ?></p>
-		<p><?php esc_html_e( 'Scope: saved content of the selected type, including drafts, scheduled, pending and private items you can edit. Links are resolved on this site without requesting any URL; menus, widgets, shortcodes and dynamic blocks are not rendered. Each batch inspects up to 10 items and at most 100 links per item.', 'multilingual-publishing-check' ); ?></p>
+		<h1 class="mlpc-title"><span class="dashicons dashicons-translation" aria-hidden="true"></span> <?php esc_html_e( 'Multilingual Publishing Check', 'multilingual-publishing-check' ); ?></h1>
+		<p class="mlpc-lead"><?php esc_html_e( 'Finds published content without a linked translation, translations that are still drafts, scheduled or private, content without a language, and links that point to another language although a translation in the right language is published.', 'multilingual-publishing-check' ); ?></p>
+		<ul class="mlpc-legend" aria-label="<?php esc_attr_e( 'Kinds of findings', 'multilingual-publishing-check' ); ?>">
+			<?php foreach ( $codes as $code => $code_info ) : ?>
+				<?php
+				if ( 'limit' === $code ) {
+					continue;
+				}
+				?>
+				<li><span class="mlpc-badge mlpc-code-<?php echo esc_attr( $code ); ?>"><span class="dashicons <?php echo esc_attr( $code_info['icon'] ); ?>" aria-hidden="true"></span><?php echo esc_html( $code_info['label'] ); ?></span> <span class="mlpc-legend-text"><?php echo esc_html( $code_info['text'] ); ?></span></li>
+			<?php endforeach; ?>
+		</ul>
+		<details class="mlpc-details">
+			<summary><?php esc_html_e( 'What the scan reads and changes', 'multilingual-publishing-check' ); ?></summary>
+			<p><?php esc_html_e( 'The scan only reads. It changes nothing unless you click “Link as translation” for a suggested item and confirm. Suggestions come from the same content type in the missing language, dated within seven days, and rank higher with the same featured image or the same number in the title.', 'multilingual-publishing-check' ); ?></p>
+			<p><?php esc_html_e( 'Scope: saved content of the selected type, including drafts, scheduled, pending and private items you can edit. Links are resolved on this site without requesting any URL; menus, widgets, shortcodes and dynamic blocks are not rendered. Each batch inspects up to 10 items and at most 100 links per item.', 'multilingual-publishing-check' ); ?></p>
+		</details>
 		<div class="mlpc-actions">
 			<label for="mlpc-type"><?php esc_html_e( 'Content type', 'multilingual-publishing-check' ); ?></label>
 			<select id="mlpc-type">
@@ -89,23 +119,62 @@ function mlpc_admin_page() {
 					<option value="<?php echo esc_attr( $type ); ?>"><?php echo esc_html( $object ? $object->labels->name : $type ); ?></option>
 				<?php endforeach; ?>
 			</select>
-			<button class="button button-primary" id="mlpc-start"><?php esc_html_e( 'Start / restart scan', 'multilingual-publishing-check' ); ?></button>
-			<button class="button" id="mlpc-next" disabled><?php esc_html_e( 'Next batch', 'multilingual-publishing-check' ); ?></button>
+			<button class="button button-primary" id="mlpc-start"><span class="dashicons dashicons-search" aria-hidden="true"></span> <?php esc_html_e( 'Start / restart scan', 'multilingual-publishing-check' ); ?></button>
+			<button class="button" id="mlpc-next" disabled><?php esc_html_e( 'Next batch', 'multilingual-publishing-check' ); ?> <span class="dashicons dashicons-arrow-right-alt2" aria-hidden="true"></span></button>
+			<span class="spinner" id="mlpc-spinner"></span>
 		</div>
-		<p id="mlpc-status" role="status" aria-live="polite"></p>
+		<div id="mlpc-status" class="mlpc-status" role="status" aria-live="polite"></div>
+		<div id="mlpc-summary" class="mlpc-summary" hidden></div>
 		<div class="mlpc-table">
-			<table class="widefat striped">
+			<table class="widefat striped" id="mlpc-table">
 				<thead><tr>
 					<th scope="col"><?php esc_html_e( 'Content', 'multilingual-publishing-check' ); ?></th>
 					<th scope="col"><?php esc_html_e( 'Language', 'multilingual-publishing-check' ); ?></th>
 					<th scope="col"><?php esc_html_e( 'Finding', 'multilingual-publishing-check' ); ?></th>
 				</tr></thead>
-				<tbody id="mlpc-results"></tbody>
+				<tbody id="mlpc-results">
+					<tr class="mlpc-placeholder"><td colspan="3"><span class="dashicons dashicons-translation" aria-hidden="true"></span><strong><?php esc_html_e( 'No scan yet', 'multilingual-publishing-check' ); ?></strong> <?php esc_html_e( 'Choose a content type and start the scan. It reads 10 items per batch.', 'multilingual-publishing-check' ); ?></td></tr>
+				</tbody>
 			</table>
 		</div>
-		<p><?php esc_html_e( 'Findings are review prompts. Some content is meant to exist in one language only, and a link to another language can be intentional.', 'multilingual-publishing-check' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Findings are review prompts. Some content is meant to exist in one language only, and a link to another language can be intentional.', 'multilingual-publishing-check' ); ?></p>
 	</div>
 	<?php
+}
+
+/**
+ * Kinds of findings: name, icon and a short explanation for the legend and the report.
+ *
+ * @return array Code => label, icon, text.
+ */
+function mlpc_codes() {
+	return array(
+		'missing'   => array(
+			'label' => __( 'Missing translation', 'multilingual-publishing-check' ),
+			'icon'  => 'dashicons-plus-alt2',
+			'text'  => __( 'published, but not linked in every language', 'multilingual-publishing-check' ),
+		),
+		'status'    => array(
+			'label' => __( 'Not published', 'multilingual-publishing-check' ),
+			'icon'  => 'dashicons-clock',
+			'text'  => __( 'a translation is a draft, scheduled, pending or private', 'multilingual-publishing-check' ),
+		),
+		'nolang'    => array(
+			'label' => __( 'No language', 'multilingual-publishing-check' ),
+			'icon'  => 'dashicons-warning',
+			'text'  => __( 'content without a language', 'multilingual-publishing-check' ),
+		),
+		'wronglang' => array(
+			'label' => __( 'Wrong-language link', 'multilingual-publishing-check' ),
+			'icon'  => 'dashicons-admin-links',
+			'text'  => __( 'a link goes to another language version', 'multilingual-publishing-check' ),
+		),
+		'limit'     => array(
+			'label' => __( 'Partly checked', 'multilingual-publishing-check' ),
+			'icon'  => 'dashicons-info-outline',
+			'text'  => '',
+		),
+	);
 }
 
 /** Stop unless the user is an administrator. Nonces never substitute for permissions. */

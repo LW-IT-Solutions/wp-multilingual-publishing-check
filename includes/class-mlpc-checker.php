@@ -169,7 +169,8 @@ class MLPC_Checker {
 		if ( null === $reference ) {
 			return array();
 		}
-		$rows = array();
+		$coverage = self::coverage( $group, $languages );
+		$rows     = array();
 		foreach ( $group as $slug => $post ) {
 			if ( 'publish' !== $post->post_status ) {
 				$rows[] = self::row(
@@ -177,7 +178,8 @@ class MLPC_Checker {
 					$languages,
 					'status',
 					/* translators: 1: language of the published version, 2: status of this translation such as "a draft". */
-					sprintf( __( 'Published in %1$s, but this translation is %2$s.', 'multilingual-publishing-check' ), self::name( $reference, $languages ), self::status( $post ) )
+					sprintf( __( 'Published in %1$s, but this translation is %2$s.', 'multilingual-publishing-check' ), self::name( $reference, $languages ), self::status( $post ) ),
+					array( 'coverage' => $coverage )
 				);
 			}
 		}
@@ -188,7 +190,8 @@ class MLPC_Checker {
 				$languages,
 				'missing',
 				/* translators: %s: comma-separated language names. */
-				sprintf( __( 'Published, but there is no linked translation in: %s.', 'multilingual-publishing-check' ), implode( ', ', $missing ) )
+				sprintf( __( 'Published, but there is no linked translation in: %s.', 'multilingual-publishing-check' ), implode( ', ', $missing ) ),
+				array( 'coverage' => $coverage )
 			);
 			foreach ( array_keys( $missing ) as $slug ) {
 				$row['candidates'] = array_merge( $row['candidates'], self::candidates( $group[ $reference ], $group, $slug, $languages ) );
@@ -196,6 +199,28 @@ class MLPC_Checker {
 			$rows[] = $row;
 		}
 		return $rows;
+	}
+
+	/** State of each site language in a group, for the overview of the row.
+	 * @param array $group     Group members.
+	 * @param array $languages Site languages.
+	 * @return array List of slug, name and state (publish, future, draft, pending, private, trash, other or missing).
+	 */
+	private static function coverage( $group, $languages ) {
+		$list = array();
+		foreach ( $languages as $slug => $name ) {
+			$state = 'missing';
+			if ( isset( $group[ $slug ] ) ) {
+				$state = in_array( $group[ $slug ]->post_status, array( 'publish', 'future', 'draft', 'pending', 'private', 'trash' ), true ) ? $group[ $slug ]->post_status : 'other';
+			}
+			$list[] = array(
+				'slug'  => (string) $slug,
+				'name'  => (string) $name,
+				'state' => $state,
+				'label' => 'missing' === $state ? __( 'missing', 'multilingual-publishing-check' ) : self::status( $group[ $slug ] ),
+			);
+		}
+		return $list;
 	}
 
 	/** Content in another language that may be the lost translation of a group.
@@ -248,15 +273,17 @@ class MLPC_Checker {
 				$reasons[] = __( 'same number in the title', 'multilingual-publishing-check' );
 			}
 			$found[] = array(
-				'score'    => $score,
-				'distance' => $distance,
-				'source'   => $reference->ID,
-				'id'       => $post->ID,
-				'lang'     => self::name( $slug, $languages ),
-				'title'    => self::title( $post ),
-				'status'   => self::status( $post ),
-				'edit'     => (string) get_edit_post_link( $post->ID, 'raw' ),
-				'reasons'  => $reasons,
+				'match'     => $score,
+				'score'     => $score,
+				'distance'  => $distance,
+				'source'    => $reference->ID,
+				'id'        => $post->ID,
+				'lang'      => self::name( $slug, $languages ),
+				'lang_slug' => (string) $slug,
+				'title'     => self::title( $post ),
+				'status'    => self::status( $post ),
+				'edit'      => (string) get_edit_post_link( $post->ID, 'raw' ),
+				'reasons'   => $reasons,
 			);
 		}
 		usort(
@@ -309,13 +336,17 @@ class MLPC_Checker {
 				$languages,
 				'wronglang',
 				sprintf(
-					/* translators: 1: link position, 2: language of the link target, 3: its title, 4: language of this item, 5: URL of the translation. */
-					__( 'Link %1$d points to “%3$s” (%2$s). The translation in %4$s is published: %5$s', 'multilingual-publishing-check' ),
+					/* translators: 1: link position, 2: language of the link target, 3: its title, 4: language of this item. */
+					__( 'Link %1$d points to “%3$s” (%2$s), although the translation in %4$s is published.', 'multilingual-publishing-check' ),
 					$count,
 					self::name( $target_lang, $languages ),
 					self::title( get_post( $target ) ),
-					self::name( $lang, $languages ),
-					get_permalink( $translation )
+					self::name( $lang, $languages )
+				),
+				array(
+					'fix_url'   => (string) get_permalink( $translation ),
+					'fix_title' => self::title( get_post( $translation ) ),
+					'fix_lang'  => (string) $lang,
 				)
 			);
 		}
@@ -409,20 +440,23 @@ class MLPC_Checker {
 	 * @param array   $languages Site languages.
 	 * @param string  $code      Rule identifier.
 	 * @param string  $message   Finding.
+	 * @param array   $extra     More fields for the display (coverage, address of a fix).
 	 * @return array Row.
 	 */
-	private static function row( $post, $languages, $code, $message ) {
+	private static function row( $post, $languages, $code, $message, $extra = array() ) {
 		$lang = pll_get_post_language( $post->ID, 'slug' );
 		return array(
-			'post_id'    => $post->ID,
-			'title'      => self::title( $post ),
-			'lang'       => $lang ? self::name( $lang, $languages ) : '—',
-			'status'     => self::status( $post ),
-			'edit'       => (string) get_edit_post_link( $post->ID, 'raw' ),
-			'code'       => $code,
-			'message'    => $message,
-			'candidates' => array(),
-		);
+			'post_id'     => $post->ID,
+			'title'       => self::title( $post ),
+			'lang'        => $lang ? self::name( $lang, $languages ) : '—',
+			'lang_slug'   => $lang ? (string) $lang : '',
+			'status'      => self::status( $post ),
+			'post_status' => $post->post_status,
+			'edit'        => (string) get_edit_post_link( $post->ID, 'raw' ),
+			'code'        => $code,
+			'message'     => $message,
+			'candidates'  => array(),
+		) + $extra;
 	}
 
 	/** Language name for a slug.
