@@ -4,7 +4,7 @@ Tags: multilingual, translation, polylang, hreflang, language
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,7 +55,7 @@ stored. Reports are returned to the requesting administrator's browser only.
 
 = Does the scan change anything? =
 
-No. Only the "Link as translation" button changes data, and only after a confirmation. It adds the suggested item to the
+No. Only the "Link as translation" button changes data, and only after you confirm it in a dialog. It adds the suggested item to the
 translation group, exactly as the Polylang box in the editor would.
 
 = How do I undo a link? =
@@ -68,7 +68,8 @@ The report cannot know whether content is meant to exist in one language only. T
 
 = Does it work without Polylang? =
 
-The plugin activates, but the tools screen only shows a notice until Polylang is active.
+The plugin activates, but the tools screen only shows a notice until Polylang (free or Pro) is active. It does not
+declare Polylang as a required plugin, because WordPress would then not accept Polylang Pro, which has its own slug.
 
 = What does uninstalling remove? =
 
@@ -81,6 +82,9 @@ belong to Polylang.
 2. Links that point to another language although a translation in the item's own language is published, with the address of that translation.
 
 == Changelog ==
+
+= 0.1.1 =
+* Linking a translation asks for confirmation in a dialog of the page instead of a browser prompt.
 
 = 0.1.0 =
 * First version: translation gaps, unpublished translations, content without language, wrong-language links, and confirmed relinking of lost translations.

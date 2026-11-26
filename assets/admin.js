@@ -37,6 +37,37 @@
         return a;
     }
 
+    /* Confirmation in a modal dialog of the page, with both items. The native dialog keeps the focus inside, closes
+       on Escape and returns the focus to the button that opened it; Enter activates the focused button. */
+    function confirmDialog(items, onConfirm) {
+        const dialog = el('dialog', undefined, 'mlpc-dialog');
+        const heading = el('h2', MLPC.text.title);
+        heading.id = 'mlpc-dialog-title';
+        const message = el('p', MLPC.text.confirm);
+        message.id = 'mlpc-dialog-text';
+        dialog.setAttribute('aria-modal', 'true');
+        dialog.setAttribute('aria-labelledby', heading.id);
+        dialog.setAttribute('aria-describedby', message.id);
+        const list = el('ul', undefined, 'mlpc-dialog-items');
+        items.forEach(item => list.append(el('li', item)));
+        const actions = el('p', undefined, 'mlpc-dialog-actions');
+        const cancel = el('button', MLPC.text.cancel, 'button');
+        cancel.type = 'button';
+        const ok = el('button', MLPC.text.link, 'button button-primary');
+        ok.type = 'button';
+        actions.append(cancel, ok);
+        dialog.append(heading, message, list, actions);
+        cancel.addEventListener('click', () => dialog.close('cancel'));
+        ok.addEventListener('click', () => dialog.close('ok'));
+        dialog.addEventListener('close', () => {
+            dialog.remove();
+            if (dialog.returnValue === 'ok') onConfirm();
+        });
+        document.body.append(dialog);
+        dialog.showModal();
+        ok.focus();
+    }
+
     function candidateBlock(row, candidate) {
         const box = el('div', undefined, 'mlpc-candidate');
         const line = el('div');
@@ -45,8 +76,10 @@
         const actions = el('div', undefined, 'mlpc-candidate-actions');
         const button = el('button', MLPC.text.link, 'button button-small');
         button.type = 'button';
-        button.addEventListener('click', async () => {
-            if (!window.confirm(MLPC.text.confirm + '\n\n' + row.title + ' (' + row.lang + ')\n' + candidate.title + ' (' + candidate.lang + ')')) return;
+        button.addEventListener('click', () => confirmDialog([
+            row.title + ' (' + row.lang + ')',
+            candidate.title + ' (' + candidate.lang + ')'
+        ], async () => {
             button.disabled = true;
             try {
                 const data = await post({action: 'mlpc_link', source: String(candidate.source), candidate: String(candidate.id)});
@@ -55,7 +88,7 @@
                 button.disabled = false;
                 actions.append(el('div', error.message, 'mlpc-error'));
             }
-        });
+        }));
         actions.append(button);
         const edit = editLink(candidate.edit);
         if (edit) actions.append(edit);

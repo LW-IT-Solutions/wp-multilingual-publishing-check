@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Multilingual Publishing Check
  * Description: Find missing and unpublished translations and links to the wrong language on Polylang sites, and relink lost translations after confirmation.
- * Version: 0.1.0
+ * Version: 0.1.1
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Author: LW IT Solutions
@@ -36,8 +36,8 @@ function mlpc_admin_assets( $hook ) {
 	if ( 'tools_page_multilingual-publishing-check' !== $hook || ! MLPC_Checker::available() ) {
 		return;
 	}
-	wp_enqueue_style( 'mlpc-admin', plugins_url( 'assets/admin.css', __FILE__ ), array(), '0.1.0' );
-	wp_enqueue_script( 'mlpc-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.1.0', true );
+	wp_enqueue_style( 'mlpc-admin', plugins_url( 'assets/admin.css', __FILE__ ), array(), '0.1.1' );
+	wp_enqueue_script( 'mlpc-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.1.1', true );
 	wp_localize_script(
 		'mlpc-admin',
 		'MLPC',
@@ -56,7 +56,9 @@ function mlpc_admin_assets( $hook ) {
 				'page'    => __( 'Batch:', 'multilingual-publishing-check' ),
 				'suggest' => __( 'Possible translation', 'multilingual-publishing-check' ),
 				'link'    => __( 'Link as translation', 'multilingual-publishing-check' ),
+				'title'   => __( 'Link as translation', 'multilingual-publishing-check' ),
 				'confirm' => __( 'Link these two items as translations of each other? Polylang will show them in the language switcher and use them for hreflang. This can be undone in the Polylang box of the editor.', 'multilingual-publishing-check' ),
+				'cancel'  => __( 'Cancel', 'multilingual-publishing-check' ),
 				'none'    => __( 'No likely candidate within seven days of the publication date.', 'multilingual-publishing-check' ),
 			),
 		)
