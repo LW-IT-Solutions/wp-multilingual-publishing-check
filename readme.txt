@@ -4,7 +4,7 @@ Tags: multilingual, translation, polylang, hreflang, language
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -82,6 +82,14 @@ belong to Polylang.
 2. Links that point to another language although a translation in the item's own language is published, with the address of that translation.
 
 == Changelog ==
+
+= 0.3.0 =
+* "Scan all items" runs batch after batch into one list, with a progress bar of the items inspected and a Stop button; a scan without findings ends with a short confirmation.
+* New overview "Translations per language": for each language a bar with the translation groups that are published, not yet published or missing there.
+* The finding counters filter the list by kind, and a search field marks its hits (press "/" to search, Escape clears it).
+* Links to the wrong language show the address in the content next to the translation to use, with its address and a button that copies it.
+* Suggested translations show their score as a six-part meter, and each reason its points.
+* No change to what is read or changed; the scan response carries the counts per language, the number of items and the link address in addition.
 
 = 0.2.0 =
 * Each finding has a badge for its kind; a legend above the scan explains the kinds, the scope is folded into a details section.

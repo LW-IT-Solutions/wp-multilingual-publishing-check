@@ -93,6 +93,15 @@ class MLPC_Checker {
 		$rows      = array();
 		$count     = 0;
 		$links     = 0;
+		$langs     = array();
+		foreach ( $languages as $slug => $name ) {
+			$langs[ $slug ] = array(
+				'name'      => (string) $name,
+				'published' => 0,
+				'pending'   => 0,
+				'missing'   => 0,
+			);
+		}
 		foreach ( array_slice( $query->posts, 0, self::BATCH ) as $post ) {
 			if ( ! current_user_can( 'edit_post', $post->ID ) ) {
 				continue;
@@ -106,10 +115,33 @@ class MLPC_Checker {
 			$group = self::group( $post->ID, $lang );
 			if ( self::anchor( $group ) === $post->ID ) {
 				$rows = array_merge( $rows, self::group_rows( $group, $languages ) );
+				// Per language: is this group published, not yet published or missing there?
+				foreach ( self::coverage( $group, $languages ) as $state ) {
+					$key = 'publish' === $state['state'] ? 'published' : ( 'missing' === $state['state'] ? 'missing' : 'pending' );
+					if ( isset( $langs[ $state['slug'] ] ) ) {
+						++$langs[ $state['slug'] ][ $key ];
+					}
+				}
 			}
 			$result = self::link_rows( $post, $lang, $languages );
 			$links += $result['links'];
 			$rows   = array_merge( $rows, $result['rows'] );
+		}
+		$total = 0;
+		if ( 1 === $page ) {
+			// Number of items of this type, for the progress of "Scan all items"; only counted with the first batch.
+			$all   = new WP_Query(
+				array(
+					'post_type'              => $type,
+					'post_status'            => self::statuses(),
+					'posts_per_page'         => 1,
+					'fields'                 => 'ids',
+					'lang'                   => '',
+					'update_post_meta_cache' => false,
+					'update_post_term_cache' => false,
+				)
+			);
+			$total = (int) $all->found_posts;
 		}
 		return array(
 			'batch' => $page,
@@ -117,6 +149,8 @@ class MLPC_Checker {
 			'links' => $links,
 			'more'  => count( $query->posts ) > self::BATCH,
 			'rows'  => $rows,
+			'langs' => $langs,
+			'total' => $total,
 		);
 	}
 
@@ -264,13 +298,16 @@ class MLPC_Checker {
 			$distance = abs( strtotime( $post->post_date ) - $time );
 			$score    = $distance <= DAY_IN_SECONDS ? 2 : 1;
 			$reasons  = array( $distance <= DAY_IN_SECONDS ? __( 'date within one day', 'multilingual-publishing-check' ) : __( 'date within seven days', 'multilingual-publishing-check' ) );
+			$points   = array( $score );
 			if ( self::same_image( $thumb, (int) get_post_thumbnail_id( $post ) ) ) {
 				$score    += 3;
 				$reasons[] = __( 'same featured image', 'multilingual-publishing-check' );
+				$points[]  = 3;
 			}
 			if ( $digits && array_intersect( $digits, self::numbers( $post->post_title ) ) ) {
 				++$score;
 				$reasons[] = __( 'same number in the title', 'multilingual-publishing-check' );
+				$points[]  = 1;
 			}
 			$found[] = array(
 				'match'     => $score,
@@ -284,6 +321,7 @@ class MLPC_Checker {
 				'status'    => self::status( $post ),
 				'edit'      => (string) get_edit_post_link( $post->ID, 'raw' ),
 				'reasons'   => $reasons,
+				'points'    => $points,
 			);
 		}
 		usort(
@@ -347,6 +385,8 @@ class MLPC_Checker {
 					'fix_url'   => (string) get_permalink( $translation ),
 					'fix_title' => self::title( get_post( $translation ) ),
 					'fix_lang'  => (string) $lang,
+					'link_url'  => mb_substr( (string) $href, 0, 500 ),
+					'link_lang' => (string) $target_lang,
 				)
 			);
 		}

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Multilingual Publishing Check
  * Description: Find missing and unpublished translations and links to the wrong language on Polylang sites, and relink lost translations after confirmation.
- * Version: 0.2.0
+ * Version: 0.3.0
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Author: LW IT Solutions
@@ -36,8 +36,8 @@ function mlpc_admin_assets( $hook ) {
 	if ( 'tools_page_multilingual-publishing-check' !== $hook || ! MLPC_Checker::available() ) {
 		return;
 	}
-	wp_enqueue_style( 'mlpc-admin', plugins_url( 'assets/admin.css', __FILE__ ), array( 'dashicons' ), '0.2.0' );
-	wp_enqueue_script( 'mlpc-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.2.0', true );
+	wp_enqueue_style( 'mlpc-admin', plugins_url( 'assets/admin.css', __FILE__ ), array( 'dashicons' ), '0.3.0' );
+	wp_enqueue_script( 'mlpc-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.3.0', true );
 	wp_localize_script(
 		'mlpc-admin',
 		'MLPC',
@@ -65,6 +65,28 @@ function mlpc_admin_assets( $hook ) {
 				'noLang'  => __( 'no language', 'multilingual-publishing-check' ),
 				'allOk'   => __( 'Nothing to review in this batch.', 'multilingual-publishing-check' ),
 				'total'   => __( 'Findings so far', 'multilingual-publishing-check' ),
+				/* translators: 1: items inspected, 2: items of this type. */
+				'progress' => __( '%1$d of %2$d items inspected', 'multilingual-publishing-check' ),
+				'stopped'  => __( 'Scan stopped. The findings so far stay in the list.', 'multilingual-publishing-check' ),
+				/* translators: 1: number of items, 2: number of findings. */
+				'finished' => __( 'All %1$d items inspected: %2$d findings.', 'multilingual-publishing-check' ),
+				/* translators: %d: number of items. */
+				'clean'    => __( 'All %d items inspected. Every translation is linked and published, and no link points to the wrong language.', 'multilingual-publishing-check' ),
+				'filterAll' => __( 'All', 'multilingual-publishing-check' ),
+				/* translators: 1: findings shown, 2: all findings. */
+				'shown'    => __( '%1$d of %2$d findings shown.', 'multilingual-publishing-check' ),
+				'noMatch'  => __( 'No finding matches the filter.', 'multilingual-publishing-check' ),
+				'published' => __( 'published', 'multilingual-publishing-check' ),
+				'notPub'   => __( 'not published', 'multilingual-publishing-check' ),
+				'missing'  => __( 'missing', 'multilingual-publishing-check' ),
+				/* translators: 1: language, 2: published, 3: not published, 4: missing. */
+				'langLine' => __( '%1$s: %2$d published, %3$d not published, %4$d missing', 'multilingual-publishing-check' ),
+				'now'      => __( 'Current link', 'multilingual-publishing-check' ),
+				'better'   => __( 'Link to use', 'multilingual-publishing-check' ),
+				'copyUrl'  => __( 'Copy address', 'multilingual-publishing-check' ),
+				'copied'   => __( 'Copied', 'multilingual-publishing-check' ),
+				/* translators: %d: points. */
+				'points'   => __( '%d of 6 points', 'multilingual-publishing-check' ),
 				'labels'  => array(
 					'content' => __( 'Content', 'multilingual-publishing-check' ),
 					'lang'    => __( 'Language', 'multilingual-publishing-check' ),
@@ -121,10 +143,29 @@ function mlpc_admin_page() {
 			</select>
 			<button class="button button-primary" id="mlpc-start"><span class="dashicons dashicons-search" aria-hidden="true"></span> <?php esc_html_e( 'Start / restart scan', 'multilingual-publishing-check' ); ?></button>
 			<button class="button" id="mlpc-next" disabled><?php esc_html_e( 'Next batch', 'multilingual-publishing-check' ); ?> <span class="dashicons dashicons-arrow-right-alt2" aria-hidden="true"></span></button>
+			<button class="button" id="mlpc-all" hidden><span class="dashicons dashicons-controls-forward" aria-hidden="true"></span> <?php esc_html_e( 'Scan all items', 'multilingual-publishing-check' ); ?></button>
+			<button class="button" id="mlpc-stop" hidden><span class="dashicons dashicons-controls-pause" aria-hidden="true"></span> <?php esc_html_e( 'Stop', 'multilingual-publishing-check' ); ?></button>
 			<span class="spinner" id="mlpc-spinner"></span>
 		</div>
+		<div class="mlpc-progress" id="mlpc-progress" hidden>
+			<div class="mlpc-progress-bar"><span class="mlpc-progress-fill" id="mlpc-progress-fill"></span></div>
+			<span class="mlpc-progress-text" id="mlpc-progress-text"></span>
+		</div>
 		<div id="mlpc-status" class="mlpc-status" role="status" aria-live="polite"></div>
+		<section class="mlpc-langs" id="mlpc-langs" aria-labelledby="mlpc-langs-title" hidden>
+			<h2 class="mlpc-langs-title" id="mlpc-langs-title"><?php esc_html_e( 'Translations per language', 'multilingual-publishing-check' ); ?></h2>
+			<p class="mlpc-langs-lead"><?php esc_html_e( 'Translation groups inspected so far: which languages are published, not yet published or missing.', 'multilingual-publishing-check' ); ?></p>
+			<ul class="mlpc-langs-list" id="mlpc-langs-list"></ul>
+		</section>
 		<div id="mlpc-summary" class="mlpc-summary" hidden></div>
+		<div class="mlpc-filter" id="mlpc-filter" hidden>
+			<label for="mlpc-search"><?php esc_html_e( 'Search findings', 'multilingual-publishing-check' ); ?></label>
+			<span class="mlpc-search-field">
+				<input type="search" id="mlpc-search" class="regular-text" autocomplete="off" aria-describedby="mlpc-search-key" placeholder="<?php esc_attr_e( 'Title, message or address', 'multilingual-publishing-check' ); ?>">
+				<kbd id="mlpc-search-key" title="<?php esc_attr_e( 'Press / to search', 'multilingual-publishing-check' ); ?>"><span aria-hidden="true">/</span><span class="screen-reader-text"><?php esc_html_e( 'Press / to search', 'multilingual-publishing-check' ); ?></span></kbd>
+			</span>
+			<span class="mlpc-shown" id="mlpc-shown" aria-live="polite"></span>
+		</div>
 		<div class="mlpc-table">
 			<table class="widefat striped" id="mlpc-table">
 				<thead><tr>
