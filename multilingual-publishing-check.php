@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Multilingual Publishing Check
  * Description: Find missing and unpublished translations and links to the wrong language on Polylang sites, and relink lost translations after confirmation.
- * Version: 0.3.0
+ * Version: 0.3.1
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Author: LW IT Solutions
@@ -36,8 +36,8 @@ function mlpc_admin_assets( $hook ) {
 	if ( 'tools_page_multilingual-publishing-check' !== $hook || ! MLPC_Checker::available() ) {
 		return;
 	}
-	wp_enqueue_style( 'mlpc-admin', plugins_url( 'assets/admin.css', __FILE__ ), array( 'dashicons' ), '0.3.0' );
-	wp_enqueue_script( 'mlpc-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.3.0', true );
+	wp_enqueue_style( 'mlpc-admin', plugins_url( 'assets/admin.css', __FILE__ ), array( 'dashicons' ), '0.3.1' );
+	wp_enqueue_script( 'mlpc-admin', plugins_url( 'assets/admin.js', __FILE__ ), array(), '0.3.1', true );
 	wp_localize_script(
 		'mlpc-admin',
 		'MLPC',
@@ -65,6 +65,7 @@ function mlpc_admin_assets( $hook ) {
 				'noLang'  => __( 'no language', 'multilingual-publishing-check' ),
 				'allOk'   => __( 'Nothing to review in this batch.', 'multilingual-publishing-check' ),
 				'total'   => __( 'Findings so far', 'multilingual-publishing-check' ),
+				'totalAll' => __( 'All findings', 'multilingual-publishing-check' ),
 				/* translators: 1: items inspected, 2: items of this type. */
 				'progress' => __( '%1$d of %2$d items inspected', 'multilingual-publishing-check' ),
 				'stopped'  => __( 'Scan stopped. The findings so far stay in the list.', 'multilingual-publishing-check' ),

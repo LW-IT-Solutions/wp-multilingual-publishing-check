@@ -487,7 +487,7 @@
                 el('strong', line),
                 el('span', ' ' + (result.more ? MLPC.text.more : MLPC.text.done), 'mlpc-status-more')
             ]));
-            label = MLPC.text.total + ' (' + MLPC.text.posts + ' ' + totalItems + ', ' + MLPC.text.links + ' ' + totalLinks + '):';
+            label = (!more && (!total || totalItems >= total) ? MLPC.text.totalAll : MLPC.text.total) + ' (' + MLPC.text.posts + ' ' + totalItems + ', ' + MLPC.text.links + ' ' + totalLinks + '):';
             summary.replaceChildren(chips(totals, label));
             summary.hidden = false;
             filterBox.hidden = !entries.length;
