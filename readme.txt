@@ -4,7 +4,7 @@ Tags: multilingual, translation, polylang, hreflang, language
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.3.1
+Stable tag: 0.3.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -82,6 +82,11 @@ belong to Polylang.
 2. Links that point to another language although a translation in the item's own language is published, with the address of that translation.
 
 == Changelog ==
+
+= 0.3.2 =
+* The confirmation dialog "Link as translation" fits narrow screens; it was wider than the screen on phones.
+* The icons in "Start / restart scan", "Next batch" and the suggestion buttons sit on the text line.
+* The note below the results table has some space to the table.
 
 = 0.3.1 =
 * After the last batch the summary reads "All findings" instead of "Findings so far".

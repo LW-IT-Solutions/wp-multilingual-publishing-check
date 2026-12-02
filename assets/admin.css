@@ -26,7 +26,7 @@
 .mlpc-actions label { font-weight: 600; }
 .mlpc-actions .button { display: inline-flex; align-items: center; gap: 4px; }
 .mlpc-actions .button[hidden] { display: none; }
-.mlpc-actions .button .dashicons { width: 16px; height: 16px; font-size: 16px; }
+.mlpc-actions .button .dashicons { width: 16px; height: 16px; margin: 0; font-size: 16px; line-height: 1; vertical-align: middle; }
 .mlpc-actions .spinner { float: none; margin: 0 4px; }
 
 .mlpc-summary { margin: 0 0 10px; }
@@ -43,6 +43,7 @@
 .mlpc-loading { color: #50575e; margin: 0; }
 
 .mlpc-table { overflow-x: auto; }
+.mlpc-table + .description { margin-top: 12px; }
 .mlpc-table table { min-width: 640px; }
 .mlpc-table td { overflow-wrap: anywhere; vertical-align: top; }
 .mlpc-table th:nth-child(1) { width: 26%; }
@@ -102,13 +103,13 @@
 .mlpc-reasons .dashicons { width: 16px; height: 16px; font-size: 16px; color: #00a32a; }
 .mlpc-candidate-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
 .mlpc-candidate-actions .button { display: inline-flex; align-items: center; gap: 4px; }
-.mlpc-candidate-actions .button .dashicons { width: 16px; height: 16px; font-size: 16px; }
+.mlpc-candidate-actions .button .dashicons { width: 16px; height: 16px; margin: 0; font-size: 16px; line-height: 1; vertical-align: middle; }
 .mlpc-done { display: flex; align-items: flex-start; gap: 6px; color: #00731f; }
 .mlpc-done:focus { outline: 2px solid var(--mlpc-accent); outline-offset: 2px; }
 .mlpc-error { display: flex; align-items: flex-start; gap: 6px; color: #b32d2e; flex-basis: 100%; }
 
 /* Own confirmation dialog. */
-.mlpc-dialog { width: min(520px, calc(100vw - 32px)); padding: 20px 24px; border: 1px solid #c3c4c7; border-radius: 4px; color: #1d2327; background: #fff; box-shadow: 0 3px 30px rgba(0, 0, 0, .2); }
+.mlpc-dialog { box-sizing: border-box; width: min(520px, calc(100vw - 32px)); padding: 20px 24px; border: 1px solid #c3c4c7; border-radius: 4px; color: #1d2327; background: #fff; box-shadow: 0 3px 30px rgba(0, 0, 0, .2); }
 .mlpc-dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .mlpc-dialog h2 { margin: 0 0 8px; font-size: 1.3em; }
 .mlpc-dialog p { margin: 0 0 12px; }
